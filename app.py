@@ -50,24 +50,25 @@ if extraction:
                    + (f" · 나머지 {len(cands[:3]) - n_met}곳은 텍스트는 일부 맞지만 시제품·해외 거래·수량 조건이 안 맞아요"
                       if len(cands[:3]) > n_met else ""))
 
+    def mark(v):
+        return {"가산": "✅", "충족": "✅", "필요 없음": "–", "불가": "❌", "없음": "❌", "미달": "❌", "판정 불가": "⚠️"}[v]
+
     cols = st.columns(3)
     for col, r in zip(cols, cands[:3]):
         with col.container(border=True):
-            st.subheader(f"{r.factory.name}")
-            st.caption(f"{r.factory.factory_id} · {r.factory.industry}")
-            if r.conditions_met:
-                st.success("조건 충족", icon="✅")
-            else:
-                st.warning("조건 일부 미충족 (참고용 후보)", icon="⚠️")
-            st.metric("점수", r.score)
-            for label, pts, why in r.breakdown:
-                if label == "최소 주문 수량" and r.moq == "판정 불가":
-                    st.markdown(f"**{label}** ⚠️ 판정 불가 · {why}")
-                elif label == "최소 주문 수량" and r.moq == "미달":
-                    st.markdown(f"**{label}** ❌ 0점 · {why}")
-                else:
-                    st.markdown(f"**{label}** +{pts} · {why}")
-            st.caption(f"주요 제품·공정: {r.factory.products_processes}")
+            badge = "✅ 조건 충족" if r.conditions_met else "⚠️ 조건 일부 미충족"
+            st.markdown(f"#### {r.factory.name} · **{r.score}점**")
+            st.caption(f"{r.factory.factory_id} · {r.factory.industry} · {badge}")
+            tags = [f"`{k}`" for k in dict.fromkeys(r.industry_hits + r.product_hits)]
+            st.markdown("일치 키워드 " + " ".join(tags))
+            st.markdown(f"시제품 {mark(r.prototype)} · 해외 거래 {mark(r.export)} · 수량 {mark(r.moq)}")
+            with st.expander("점수 근거"):
+                for label, pts, why in r.breakdown:
+                    if label == "최소 주문 수량" and r.moq in ("판정 불가", "미달"):
+                        st.markdown(f"**{label}** {mark(r.moq)} 0점 · {why}")
+                    else:
+                        st.markdown(f"**{label}** +{pts} · {why}")
+                st.caption(f"주요 제품·공정: {r.factory.products_processes}")
 
     st.caption("점수: 업종 일치 +100/개, 제품·공정 일치 +30/개, 소량 시제품 +10, 해외 거래 +5, "
                "최소 주문 수량 충족 +2 (단위가 다르거나 수량을 모르면 판정 불가, 감점 없음). 지역은 쓰지 않아요.")

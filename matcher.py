@@ -44,8 +44,12 @@ PROCESS_VOCAB = {
     "조리", "방사", "연사", "통조림", "소성", "봉제", "재단",
 }
 
-RULE_VERSIONS = ("v0", "v1", "v2")
-DEFAULT_RULE = "v2"
+# 넓은 범주어: 업종 칸에서만 비교한다. 제품 칸의 "식품용기", "화장품·식품 포장용 필름"처럼
+# 다른 업종 제품의 수식어로 나올 때 오탐이 나기 때문(막힘 6).
+CATEGORY_ONLY = {"식품", "화장품"}
+
+RULE_VERSIONS = ("v0", "v1", "v2", "v3")
+DEFAULT_RULE = "v3"
 
 
 def norm(s: str) -> str:
@@ -172,7 +176,8 @@ def _qualifies(ind: list[str], prod: list[str], kinds: dict[str, str], rule: str
 def score_factory(f: Factory, kws: list[Keyword], extraction: dict, rule: str = DEFAULT_RULE) -> Result:
     ind_text, prod_text = norm(f.industry), norm(f.products_processes)
     ind = [k.text for k in kws if k.text in ind_text]
-    prod = [k.text for k in kws if k.text in prod_text]
+    prod = [k.text for k in kws if k.text in prod_text
+            and not (rule == "v3" and k.text in CATEGORY_ONLY)]
     kinds = {k.text: k.kind for k in kws}
 
     score = SCORE_INDUSTRY * len(ind) + SCORE_PRODUCT * len(prod)
