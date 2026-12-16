@@ -21,16 +21,29 @@ mode = st.radio("입력 방식", ["직접 입력 (AI 추출)", "예시 브랜드
 
 extraction = None
 if mode.startswith("직접"):
-    text = st.text_area("브랜드 설명 (영어/한국어)", height=120,
-                        placeholder="e.g. Looking for a sauce manufacturer for 2,000 bottles, prototype needed.")
+    with st.form("brand"):
+        product = st.text_area("제품·필요 공정 (영어/한국어)", height=90,
+                               placeholder="e.g. Sauce and salad dressing, blending and bottling")
+        material = st.text_input("소재 (선택)", placeholder="e.g. glass bottle, stainless steel, organic cotton")
+        c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
+        qty = c1.number_input("수량 (0 = 모름)", min_value=0, step=100)
+        unit = c2.selectbox("단위", ["개", "병", "장", "대", "팩", "kg", "m"])
+        need_proto = c3.checkbox("소량 시제품 필요")
+        need_export = c4.checkbox("해외 거래 경험 필요")
+        go = st.form_submit_button("공장 찾기", type="primary", disabled=not has_key)
     if not has_key:
         st.warning("ANTHROPIC_API_KEY가 없어 AI 추출을 쓸 수 없어요. 예시 브랜드로 확인해 주세요.")
-    if st.button("공장 찾기", type="primary", disabled=not has_key or not text.strip()):
+    if go and product.strip():
+        text = product + (f" / material: {material}" if material.strip() else "")
         with st.spinner(f"{MODEL}로 키워드 정리 중…"):
             try:
                 extraction = extract(text)
             except Exception as e:  # noqa: BLE001
                 st.error(f"AI 추출 실패: {e}")
+        if extraction:
+            # 수량·단위·시제품·해외 거래는 사용자가 입력한 값을 그대로 쓴다(AI 추정보다 우선)
+            extraction.update(quantity=qty or None, unit=unit if qty else None,
+                              needs_prototype=need_proto, needs_export=need_export)
 else:
     labels = [f"{b['id']} · {b['ref_brand']}" for b in EXAMPLES]
     i = st.selectbox("예시", range(len(EXAMPLES)), format_func=lambda k: labels[k])

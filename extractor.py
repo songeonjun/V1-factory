@@ -25,6 +25,7 @@ SYSTEM = """너는 해외 브랜드의 제조 의뢰 글을 한국 제조공장 
 
 규칙
 - 키워드는 한국 공장 목록에 쓰일 법한 짧은 명사(예: 빵류, 사출, 회로기판)로 쓴다. "제조", "공장", "생산" 같은 일반어는 넣지 않는다.
+- "material:" 뒤의 소재(예: 유리병, 스테인리스, 면)는 한국어 소재명으로 product_keywords에 넣는다.
 - 단위: pcs/pieces/units → 개, bottles → 병, boards/sheets → 장, machines/devices로 명시 → 대, packs → 팩. 수량이 없으면 null.
 - 시제품(prototype, sample, small batch)이 필요하다고 하면 needs_prototype=true. "No prototype needed"면 false.
 - 해외 수출·거래 경험을 요구하면 needs_export=true. 언급이 없으면 false.
