@@ -1,0 +1,25 @@
+{
+  "_note": "어려운 변형: 같은 정답 브랜드 10개를 공장 목록 문구를 베끼지 않고 실제 고객이 쓸 법한 말로 다시 쓴 입력과, 그 말을 그대로 옮긴 예상 AI 추출. 공장 문구에 맞춘 기본 fixture가 과대평가일 수 있어 따로 잰다.",
+  "brands": [
+    {"id": "H-01", "answer": ["F-01"], "input": "Keto bakery brand looking for a co-packer to bake and freeze our bagels. ~4,000 units, samples first.",
+     "extraction": {"industry_keywords": ["베이커리", "제빵"], "product_keywords": ["베이글", "냉동베이글"], "process_keywords": ["굽기", "냉동"], "quantity": 4000, "unit": "개", "needs_prototype": true, "needs_export": false}},
+    {"id": "H-02", "answer": ["F-02"], "input": "Botanical sparkling tonic, need a co-packer for 8,000 cans or bottles.",
+     "extraction": {"industry_keywords": ["음료"], "product_keywords": ["탄산음료", "토닉"], "process_keywords": ["충전"], "quantity": 8000, "unit": "병", "needs_prototype": false, "needs_export": false}},
+    {"id": "H-03", "answer": ["F-03"], "input": "Meal-prep container sets, BPA-free, 15k units, overseas shipping experience a must.",
+     "extraction": {"industry_keywords": ["주방용품"], "product_keywords": ["도시락용기", "밀폐용기"], "process_keywords": [], "quantity": 15000, "unit": "개", "needs_prototype": false, "needs_export": true}},
+    {"id": "H-04", "answer": ["F-04"], "input": "Organic baby snacks (veggie puffs and teething wafers). 3k pouches, small pilot run first.",
+     "extraction": {"industry_keywords": ["유아간식"], "product_keywords": ["유아과자", "쌀튀밥"], "process_keywords": [], "quantity": 3000, "unit": "개", "needs_prototype": true, "needs_export": false}},
+    {"id": "H-05", "answer": ["F-07"], "input": "Replacement cartridges for our water pitcher, activated carbon. 5,000 pcs, sample + export docs.",
+     "extraction": {"industry_keywords": ["정수필터"], "product_keywords": ["필터카트리지", "활성탄"], "process_keywords": [], "quantity": 5000, "unit": "개", "needs_prototype": true, "needs_export": true}},
+    {"id": "H-06", "answer": ["F-08"], "input": "Machined titanium and steel EDC parts (screws, pocket tools). 1,000 pcs, prototype first.",
+     "extraction": {"industry_keywords": ["금속"], "product_keywords": ["나사", "공구"], "process_keywords": ["cnc가공"], "quantity": 1000, "unit": "개", "needs_prototype": true, "needs_export": false}},
+    {"id": "H-07", "answer": ["F-09"], "input": "At-home LED and microcurrent facial device. 300 units, need samples and export experience.",
+     "extraction": {"industry_keywords": ["뷰티디바이스"], "product_keywords": ["led마스크", "미세전류기기"], "process_keywords": ["조립"], "quantity": 300, "unit": "개", "needs_prototype": true, "needs_export": true}},
+    {"id": "H-08", "answer": ["F-11"], "input": "Electronics brand: need board assembly for our Bluetooth tracker, 2,000 boards, prototypes + export.",
+     "extraction": {"industry_keywords": ["전자"], "product_keywords": ["기판", "블루투스트래커"], "process_keywords": ["조립"], "quantity": 2000, "unit": "장", "needs_prototype": true, "needs_export": true}},
+    {"id": "H-09", "answer": ["F-15"], "input": "Chili crisp and hot sauce brand, 3,000 jars, need a small test batch.",
+     "extraction": {"industry_keywords": ["소스"], "product_keywords": ["칠리오일", "핫소스"], "process_keywords": ["충전"], "quantity": 3000, "unit": "개", "needs_prototype": true, "needs_export": false}},
+    {"id": "H-10", "answer": ["F-16"], "input": "Clip-on phone camera lens kit, glass optics with AR coating. 500 pcs, samples and export.",
+     "extraction": {"industry_keywords": ["광학"], "product_keywords": ["카메라렌즈", "렌즈"], "process_keywords": ["코팅"], "quantity": 500, "unit": "개", "needs_prototype": true, "needs_export": true}}
+  ]
+}
