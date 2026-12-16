@@ -59,9 +59,13 @@ if mode.startswith("직접"):
     elif go:
         st.warning("제품·필요 공정을 적어 주세요.")
 else:
-    labels = [f"{b['id']} · {b['ref_brand']}" for b in EXAMPLES]
-    i = st.selectbox("테스트 문장 (엑셀의 공장 10곳에 맞춰 만든 입력)", range(len(EXAMPLES)), format_func=lambda k: labels[k])
+    labels = [f"{b['id']} · {b['ref_brand']} (정답 {', '.join(b['answer'])})" for b in EXAMPLES]
+    i = st.selectbox("테스트 문장 (받은 엑셀의 공장에 맞춰 미리 만든 고정 문장 10개)", range(len(EXAMPLES)),
+                     format_func=lambda k: labels[k])
     st.info(EXAMPLES[i]["input"])
+    ids = {f.factory_id for f in FACTORIES}
+    if not set(EXAMPLES[i]["answer"]) & ids:
+        st.warning("올린 엑셀에 이 문장의 정답 공장이 없어요. 과제에서 받은 엑셀로 확인해 주세요.")
     extraction = EXAMPLES[i]["extraction"]
 
 if extraction:
