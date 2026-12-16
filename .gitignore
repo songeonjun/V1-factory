@@ -1,0 +1,9 @@
+# 과제 제공 원본(외부 게시 금지)은 절대 올리지 않음
+*.xlsx
+*.xls
+data/private/
+.env
+.streamlit/secrets.toml
+__pycache__/
+.pytest_cache/
+*.pyc
