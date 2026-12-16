@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from extractor import MODEL, extract, get_api_key
-from matcher import rank, top3_message, load_factories
+from matcher import rank, load_factories
 
 ROOT = Path(__file__).parent
 FACTORIES = load_factories(ROOT / "data" / "mock_factories.csv")
@@ -42,17 +42,23 @@ if extraction:
         st.json(extraction)
 
     cands = rank(FACTORIES, extraction)
-    msg = top3_message(len(cands))
-    if msg == "맞는 공장 없음":
+    n_met = sum(r.conditions_met for r in cands[:3])
+    if not cands:
         st.error("맞는 공장 없음 — 업종·제품·공정이 일치하는 공장이 목록에 없어요.")
-    elif msg:
-        st.warning(msg)
+    elif n_met < 3:
+        st.warning(f"조건에 맞는 공장 {n_met}곳뿐"
+                   + (f" · 나머지 {len(cands[:3]) - n_met}곳은 텍스트는 일부 맞지만 시제품·해외 거래·수량 조건이 안 맞아요"
+                      if len(cands[:3]) > n_met else ""))
 
     cols = st.columns(3)
     for col, r in zip(cols, cands[:3]):
         with col.container(border=True):
             st.subheader(f"{r.factory.name}")
             st.caption(f"{r.factory.factory_id} · {r.factory.industry}")
+            if r.conditions_met:
+                st.success("조건 충족", icon="✅")
+            else:
+                st.warning("조건 일부 미충족 (참고용 후보)", icon="⚠️")
             st.metric("점수", r.score)
             for label, pts, why in r.breakdown:
                 if label == "최소 주문 수량" and r.moq == "판정 불가":
