@@ -35,3 +35,11 @@ def test_metrics_v2():
     assert m["top3"] >= 8
     assert m["order"] == m["n_all"]
     assert m["none_ok"] == m["n_neg"]
+
+
+def test_local_extract_korean_and_material():
+    from local_extract import extract_local
+    ex = extract_local("소스랑 드레싱을 병에 담아 주세요", "모름 / 해당 없음", FACT)
+    assert rank(FACT, ex)[0].factory.factory_id == "F-15"
+    ex = extract_local("티셔츠 봉제", "섬유·원단", FACT)
+    assert rank(FACT, ex) == []

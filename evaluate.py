@@ -33,10 +33,15 @@ def order_ok(cands) -> bool:
     return True
 
 
-def evaluate(factories, brands, rule):
+def evaluate(factories, brands, rule, extractor="fixture"):
     rows = []
     for b in brands:
-        cands = rank(factories, b["extraction"], rule)
+        ex = b["extraction"]
+        if extractor == "local":
+            from local_extract import extract_local
+            ex = {**extract_local(b["input"], "모름 / 해당 없음", factories),
+                  **{k: b["extraction"][k] for k in ("quantity", "unit", "needs_prototype", "needs_export")}}
+        cands = rank(factories, ex, rule)
         top3 = [r.factory.factory_id for r in cands[:3]]
         rows.append({
             "id": b["id"], "answer": b["answer"], "top3": top3,
@@ -64,15 +69,17 @@ def main():
     ap.add_argument("--data", default=str(ROOT / "data" / "mock_factories.csv"))
     ap.add_argument("--rule", choices=RULE_VERSIONS)
     ap.add_argument("--detail", action="store_true")
+    ap.add_argument("--extractor", choices=["fixture", "local"], default="fixture",
+                    help="fixture=저장된 예상 AI 추출, local=키 없이 쓰는 규칙 추출(입력 원문에서 직접)")
     ap.add_argument("--fixture", default=str(FIXTURE), help="tests/fixtures/brands_hard.json 등")
     a = ap.parse_args()
 
     factories = load_factories(a.data)
     brands = json.loads(Path(a.fixture).read_text(encoding="utf-8"))["brands"]
-    print(f"데이터: {Path(a.data).name} (공장 {len(factories)}곳), 테스트 {Path(a.fixture).name} {len(brands)}개\n")
+    print(f"추출: {a.extractor} · 데이터: {Path(a.data).name} (공장 {len(factories)}곳), 테스트 {Path(a.fixture).name} {len(brands)}개\n")
     print("규칙 | 정답 top3 | 정답 1위 | 조건 순서 지켜짐 | '맞는 공장 없음' 정확")
     for rule in ([a.rule] if a.rule else RULE_VERSIONS):
-        m, rows = evaluate(factories, brands, rule)
+        m, rows = evaluate(factories, brands, rule, a.extractor)
         print(f"{rule}   | {m['top3']}/{m['n_pos']}      | {m['top1']}/{m['n_pos']}     | "
               f"{m['order']}/{m['n_all']}           | {m['none_ok']}/{m['n_neg']}")
         if a.detail:
