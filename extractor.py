@@ -8,7 +8,8 @@ import json
 import os
 import re
 
-MODEL = "claude-haiku-5-5"
+# Google Gemini API 무료 등급에서 쓸 수 있는 Flash-Lite 모델 (ai.google.dev/gemini-api/docs/models 기준)
+MODEL = "gemini-3.5-flash-lite"
 
 SYSTEM = """너는 해외 브랜드의 제조 의뢰 글을 한국 제조공장 목록과 비교할 수 있게 정리하는 도우미다.
 점수나 추천은 하지 말고, 아래 JSON 하나만 출력한다. 설명 문장은 쓰지 않는다.
@@ -48,12 +49,12 @@ EMPTY = {"industry_keywords": [], "product_keywords": [], "process_keywords": []
 
 
 def get_api_key() -> str | None:
-    key = os.environ.get("ANTHROPIC_API_KEY")
+    key = os.environ.get("GEMINI_API_KEY")
     if key:
         return key
     try:  # Streamlit Community Cloud의 Secrets
         import streamlit as st
-        return st.secrets.get("ANTHROPIC_API_KEY")
+        return st.secrets.get("GEMINI_API_KEY")
     except Exception:
         return None
 
@@ -71,13 +72,17 @@ def parse_json(text: str) -> dict:
 
 
 def extract(brand_text: str, api_key: str | None = None) -> dict:
-    import anthropic
-    client = anthropic.Anthropic(api_key=api_key or get_api_key())
-    msg = client.messages.create(
+    from google import genai
+    from google.genai import types
+    client = genai.Client(api_key=api_key or get_api_key())
+    resp = client.models.generate_content(
         model=MODEL,
-        max_tokens=600,
-        system=SYSTEM,
-        messages=[{"role": "user", "content": f"입력: {brand_text}\n출력:"}],
+        contents=f"입력: {brand_text}\n출력:",
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM,
+            response_mime_type="application/json",
+            max_output_tokens=600,
+            temperature=0,
+        ),
     )
-    text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-    return parse_json(text)
+    return parse_json(resp.text or "")
