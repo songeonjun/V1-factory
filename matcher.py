@@ -5,7 +5,6 @@ AI는 extractor.py에서 브랜드 글을 키워드 JSON으로 정리하는 데�
 """
 from __future__ import annotations
 
-import csv
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -81,23 +80,35 @@ class Factory:
     export: str
 
 
-def load_factories(path: str | Path) -> list[Factory]:
-    path = Path(path)
-    if path.suffix.lower() in (".xlsx", ".xlsm"):
-        # 원본 엑셀(로컬 전용, 저장소에는 없음)용
-        import openpyxl
-        ws = openpyxl.load_workbook(path, read_only=True).active
-        rows = list(ws.iter_rows(values_only=True))
-        out = []
-        for r in rows[1:]:
-            if not r or not r[0]:
-                continue
-            out.append(Factory(str(r[0]), str(r[0]), str(r[2]), str(r[3]),
-                               str(r[4]), str(r[5]), str(r[6])))
-        return out
-    with open(path, encoding="utf-8") as f:
-        return [Factory(**{k: row[k] for k in Factory.__dataclass_fields__})
-                for row in csv.DictReader(f)]
+EXPECTED_HEADER = ["공장ID", "지역", "업종", "주요 제품·가능 공정", "최소 주문 수량", "소량 시제품", "해외 거래 경험"]
+
+
+def load_factories(src) -> list[Factory]:
+    """과제에서 받은 공장 엑셀(.xlsx)을 읽는다. 경로나 업로드된 파일 객체 모두 가능.
+
+    엑셀은 외부 게시 금지라 저장소에 없다. 앱에서는 사용자가 직접 올린다.
+    칸 순서: 공장ID, 지역, 업종, 주요 제품·가능 공정, 최소 주문 수량, 소량 시제품, 해외 거래 경험
+    """
+    import openpyxl
+    if isinstance(src, (str, Path)):
+        src = Path(src)
+        if src.suffix.lower() not in (".xlsx", ".xlsm"):
+            raise ValueError("과제에서 받은 공장 엑셀(.xlsx)만 읽을 수 있어요.")
+    ws = openpyxl.load_workbook(src, read_only=True, data_only=True).active
+    rows = [r for r in ws.iter_rows(values_only=True) if r and any(c is not None for c in r)]
+    if not rows:
+        raise ValueError("엑셀이 비어 있어요.")
+    header = [str(c or "") for c in rows[0]]
+    for i, want in enumerate(EXPECTED_HEADER):
+        if i >= len(header) or not header[i].replace(" ", "").startswith(want.replace(" ", "")):
+            raise ValueError(f"엑셀 칸 구성이 달라요. {i + 1}번째 칸이 '{want}'로 시작해야 해요.")
+    out = []
+    for r in rows[1:]:
+        if not r[0]:
+            continue
+        r = [("" if c is None else str(c)) for c in r]
+        out.append(Factory(r[0], r[0], r[2], r[3], r[4], r[5], r[6]))
+    return out
 
 
 @dataclass

@@ -9,15 +9,26 @@ from local_extract import MATERIALS, QTY_UNITS, extract_local
 from matcher import rank, load_factories
 
 ROOT = Path(__file__).parent
-FACTORIES = load_factories(ROOT / "data" / "mock_factories.csv")
 EXAMPLES = json.loads((ROOT / "tests/fixtures/brands.json").read_text(encoding="utf-8"))["brands"]
 
 st.set_page_config(page_title="공장 매칭 V-1", page_icon="🏭", layout="wide")
 st.title("해외 인디 브랜드 → 한국 제조공장 후보 3곳")
-st.caption("가공(가상) 공장 데이터 16곳 기준 · 입력 글은 키워드로 정리만 하고, 점수는 규칙으로 계산해요. 지역은 쓰지 않아요.")
+st.caption("과제에서 받은 공장 엑셀로만 동작해요 · 입력 글은 키워드로 정리만 하고, 점수는 규칙으로 계산해요. 지역은 쓰지 않아요.")
+
+# 공장 엑셀은 외부 게시 금지라 저장소에 없다. 사용자가 직접 올린다(서버에 저장하지 않음).
+upload = st.file_uploader("과제에서 받은 공장 엑셀(.xlsx)을 올려 주세요", type=["xlsx"])
+if upload is None:
+    st.info("공장 엑셀을 올리면 매칭을 시작해요. 엑셀은 저장하지 않고 이 화면에서만 읽어요.")
+    st.stop()
+try:
+    FACTORIES = load_factories(upload)
+except Exception as e:  # noqa: BLE001
+    st.error(f"엑셀을 읽지 못했어요: {e}")
+    st.stop()
+st.caption(f"공장 {len(FACTORIES)}곳을 읽었어요.")
 
 has_key = bool(get_api_key())
-mode = st.radio("입력 방식", ["직접 입력", "예시 브랜드 불러오기"], horizontal=True)
+mode = st.radio("입력 방식", ["직접 입력", "테스트 문장 불러오기"], horizontal=True)
 
 extraction = None
 if mode.startswith("직접"):
@@ -49,7 +60,7 @@ if mode.startswith("직접"):
         st.warning("제품·필요 공정을 적어 주세요.")
 else:
     labels = [f"{b['id']} · {b['ref_brand']}" for b in EXAMPLES]
-    i = st.selectbox("예시", range(len(EXAMPLES)), format_func=lambda k: labels[k])
+    i = st.selectbox("테스트 문장 (엑셀의 공장 10곳에 맞춰 만든 입력)", range(len(EXAMPLES)), format_func=lambda k: labels[k])
     st.info(EXAMPLES[i]["input"])
     extraction = EXAMPLES[i]["extraction"]
 
@@ -75,8 +86,8 @@ if extraction:
     for col, r in zip(cols, cands[:3]):
         with col.container(border=True):
             badge = "✅ 조건 충족" if r.conditions_met else "⚠️ 조건 일부 미충족"
-            st.markdown(f"#### {r.factory.name} · **{r.score}점**")
-            st.caption(f"{r.factory.factory_id} · {r.factory.industry} · {badge}")
+            st.markdown(f"#### {r.factory.factory_id} · **{r.score}점**")
+            st.caption(f"{r.factory.industry} · {badge}")
             tags = [f"`{k}`" for k in dict.fromkeys(r.industry_hits + r.product_hits)]
             st.markdown("일치 키워드 " + " ".join(tags))
             st.markdown(f"시제품 {mark(r.prototype)} · 해외 거래 {mark(r.export)} · 수량 {mark(r.moq)}")

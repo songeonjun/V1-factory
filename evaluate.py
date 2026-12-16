@@ -4,12 +4,11 @@
  1) 정답 공장 상위 3곳 포함률 (정답이 있는 브랜드 10개 기준, 목표 8/10)
  2) 조건 순서 지켜짐: 조건을 모두 만족한 후보(텍스트 후보 인정 + 필요한 시제품·해외 경험 + 수량 미달 아님)가
     만족 못 한 후보보다 항상 위에 오는가 (브랜드 13개 기준)
- 참고) 정답 1위율, 맞는 공장 없는 브랜드 3개에서 "맞는 공장 없음"이 나오는 비율
+ 참고) 정답 1위율
 
 사용법
-  python evaluate.py                       # 가공 데이터, 규칙 v0·v1·v2 비교
-  python evaluate.py --data <원본.xlsx>     # 로컬 원본으로 확인 (원본·결과 파일은 올리지 않음)
-  python evaluate.py --detail              # 브랜드별 순위 출력
+  python evaluate.py --data <공장엑셀.xlsx>            # 규칙 버전 비교 (엑셀은 올리지 않음)
+  python evaluate.py --data <공장엑셀.xlsx> --detail   # 브랜드별 순위 출력
 """
 from __future__ import annotations
 
@@ -66,7 +65,7 @@ def evaluate(factories, brands, rule, extractor="fixture"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=str(ROOT / "data" / "mock_factories.csv"))
+    ap.add_argument("--data", required=True, help="과제에서 받은 공장 엑셀(.xlsx) 경로. 저장소에는 없음")
     ap.add_argument("--rule", choices=RULE_VERSIONS)
     ap.add_argument("--detail", action="store_true")
     ap.add_argument("--extractor", choices=["fixture", "local"], default="fixture",
@@ -77,11 +76,11 @@ def main():
     factories = load_factories(a.data)
     brands = json.loads(Path(a.fixture).read_text(encoding="utf-8"))["brands"]
     print(f"추출: {a.extractor} · 데이터: {Path(a.data).name} (공장 {len(factories)}곳), 테스트 {Path(a.fixture).name} {len(brands)}개\n")
-    print("규칙 | 정답 top3 | 정답 1위 | 조건 순서 지켜짐 | '맞는 공장 없음' 정확")
+    print("규칙 | 정답 top3 | 정답 1위 | 조건 순서 지켜짐")
     for rule in ([a.rule] if a.rule else RULE_VERSIONS):
         m, rows = evaluate(factories, brands, rule, a.extractor)
         print(f"{rule}   | {m['top3']}/{m['n_pos']}      | {m['top1']}/{m['n_pos']}     | "
-              f"{m['order']}/{m['n_all']}           | {m['none_ok']}/{m['n_neg']}")
+              f"{m['order']}/{m['n_all']}")
         if a.detail:
             for r in rows:
                 mark = "O" if (set(r["answer"]) & set(r["top3"])) or (not r["answer"] and r["n"] == 0) else "X"
