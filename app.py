@@ -1,0 +1,67 @@
+"""V-1 해외 인디 브랜드 ↔ 한국 제조공장 매칭 (Streamlit 한 화면)."""
+import json
+from pathlib import Path
+
+import streamlit as st
+
+from extractor import MODEL, extract, get_api_key
+from matcher import rank, top3_message, load_factories
+
+ROOT = Path(__file__).parent
+FACTORIES = load_factories(ROOT / "data" / "mock_factories.csv")
+EXAMPLES = json.loads((ROOT / "tests/fixtures/brands.json").read_text(encoding="utf-8"))["brands"]
+
+st.set_page_config(page_title="공장 매칭 V-1", page_icon="🏭", layout="wide")
+st.title("해외 인디 브랜드 → 한국 제조공장 후보 3곳")
+st.caption("가공(가상) 공장 데이터 16곳 기준 · AI는 입력 글을 키워드로 정리만 하고, 점수는 규칙으로 계산해요.")
+
+has_key = bool(get_api_key())
+mode = st.radio("입력 방식", ["직접 입력 (AI 추출)", "예시 브랜드 불러오기 (AI 호출 없음)"],
+                index=0 if has_key else 1, horizontal=True)
+
+extraction = None
+if mode.startswith("직접"):
+    text = st.text_area("브랜드 설명 (영어/한국어)", height=120,
+                        placeholder="e.g. Looking for a sauce manufacturer for 2,000 bottles, prototype needed.")
+    if not has_key:
+        st.warning("ANTHROPIC_API_KEY가 없어 AI 추출을 쓸 수 없어요. 예시 브랜드로 확인해 주세요.")
+    if st.button("공장 찾기", type="primary", disabled=not has_key or not text.strip()):
+        with st.spinner(f"{MODEL}로 키워드 정리 중…"):
+            try:
+                extraction = extract(text)
+            except Exception as e:  # noqa: BLE001
+                st.error(f"AI 추출 실패: {e}")
+else:
+    labels = [f"{b['id']} · {b['ref_brand']}" for b in EXAMPLES]
+    i = st.selectbox("예시", range(len(EXAMPLES)), format_func=lambda k: labels[k])
+    st.info(EXAMPLES[i]["input"])
+    extraction = EXAMPLES[i]["extraction"]
+
+if extraction:
+    with st.expander("AI가 정리한 키워드 (점수 계산의 입력)"):
+        st.json(extraction)
+
+    cands = rank(FACTORIES, extraction)
+    msg = top3_message(len(cands))
+    if msg == "맞는 공장 없음":
+        st.error("맞는 공장 없음 — 업종·제품·공정이 일치하는 공장이 목록에 없어요.")
+    elif msg:
+        st.warning(msg)
+
+    cols = st.columns(3)
+    for col, r in zip(cols, cands[:3]):
+        with col.container(border=True):
+            st.subheader(f"{r.factory.name}")
+            st.caption(f"{r.factory.factory_id} · {r.factory.industry}")
+            st.metric("점수", r.score)
+            for label, pts, why in r.breakdown:
+                if label == "최소 주문 수량" and r.moq == "판정 불가":
+                    st.markdown(f"**{label}** ⚠️ 판정 불가 · {why}")
+                elif label == "최소 주문 수량" and r.moq == "미달":
+                    st.markdown(f"**{label}** ❌ 0점 · {why}")
+                else:
+                    st.markdown(f"**{label}** +{pts} · {why}")
+            st.caption(f"주요 제품·공정: {r.factory.products_processes}")
+
+    st.caption("점수: 업종 일치 +100/개, 제품·공정 일치 +30/개, 소량 시제품 +10, 해외 거래 +5, "
+               "최소 주문 수량 충족 +2 (단위가 다르거나 수량을 모르면 판정 불가, 감점 없음). 지역은 쓰지 않아요.")
